@@ -470,20 +470,24 @@
       if (k.picks && !k.under && k.pickCount < k.picks.length) box.push(group('Pick two', k.picks.map(function (p) {
         return chip([partName(p)], { 'data-pick': p, 'data-guest': gi }, g.picks.indexOf(p) >= 0, function () { togglePick(g, p); });
       }), 'Pick two' + who));
+      // One person choosing: add-ons come before the style tiles, so a phone shows them above the pinned Add button.
+      // Two guests: each guest's add-ons stay right after that guest's own styles.
+      var opts = menu.addons.filter(function (a) { return !a.only || a.only.indexOf(draft.kind) >= 0; });
+      var addBox = opts.length ? el('div', { class: 'cart__group', role: 'group', 'aria-label': 'Add-ons' + who }, [
+        el('p', { class: 'cart__label', text: 'Add-ons' }),
+        el('div', { class: 'cart__addons' }, opts.map(function (a) {
+          return el('button', { type: 'button', class: 'cart__addon', 'data-addon': a.id, 'data-guest': gi, 'aria-pressed': g.addons.indexOf(a.id) >= 0 ? 'true' : 'false',
+            on: { click: function () { toggleAddon(g, a); } } },
+          [el('span', { class: 'cart__addon-name', text: a.name }), ' ', el('span', { class: 'cart__addon-price', text: '+' + money(a.price) })]);
+        }))]) : null;
+      if (addBox && !two) box.push(addBox);
       if (getsMassage(draft, g)) box.push(group('Massage style', k.styles.map(function (s) {
         var name = menu.styleNames[s] || s, extra = s === 'deep' && k.deepAdd && k.deepAdd[m] != null;
         var sub = deepWas(k, m) ? el('span', { class: 'cart__chip-sub' }, wasFree(deepWas(k, m))) : el('span', { class: 'cart__chip-sub', text: '+' + money(k.deepAdd[m]) });
         return chip(extra ? [el('span', { class: 'cart__chip-main', text: name }), ' ', sub] : [name],
           { 'data-style': s, 'data-guest': gi }, g.style === s, function () { g.style = s; renderSheet(); });
       }), 'Massage style' + who));
-      var opts = menu.addons.filter(function (a) { return !a.only || a.only.indexOf(draft.kind) >= 0; });
-      if (opts.length) box.push(el('div', { class: 'cart__group', role: 'group', 'aria-label': 'Add-ons' + who }, [
-        el('p', { class: 'cart__label', text: 'Add-ons' }),
-        el('div', { class: 'cart__addons' }, opts.map(function (a) {
-          return el('button', { type: 'button', class: 'cart__addon', 'data-addon': a.id, 'data-guest': gi, 'aria-pressed': g.addons.indexOf(a.id) >= 0 ? 'true' : 'false',
-            on: { click: function () { toggleAddon(g, a); } } },
-          [el('span', { class: 'cart__addon-name', text: a.name }), ' ', el('span', { class: 'cart__addon-price', text: '+' + money(a.price) })]);
-        }))]));
+      if (addBox && two) box.push(addBox);
       parts.push(el('div', { class: 'cart__guest' }, box));
     });
 
