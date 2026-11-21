@@ -217,6 +217,13 @@
   }
   // The packages say what is in them; every other card's name already does.
   var CARD_NOTES = { combo: 'Any two: head spa, foot reflexology, or massage.', toes: 'All three: head spa, foot reflexology, and massage.' };
+  // The Massage card names the styles it covers, from the menu: "A, B or C."
+  function cardNote(k) {
+    if (CARD_NOTES[k.kind]) return CARD_NOTES[k.kind];
+    if (k.kind !== 'single' || !k.styles || !k.styles.length) return '';
+    var names = k.styles.map(function (s) { return menu.styleNames[s] || s; });
+    return (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0]) + '.';
+  }
   function minutesRange(all) { return (all.length > 1 ? all[0] + '–' + all[all.length - 1] : all[0]) + ' min'; }
   function cardFrom(k) { return Math.min.apply(null, familyOf(k).map(lowestPrice)); }
 
@@ -1067,9 +1074,13 @@
   function place(node) { root.insertBefore(node, sheetEl && sheetEl.parentNode === root ? sheetEl : null); }
   function cards() {
     return el('div', { class: 'cart__cards' }, menu.kinds.filter(function (k) { return !k.under; }).map(function (k) {
-      return el('div', { class: 'cart__card', 'data-kind': k.kind }, [el('span', { class: 'cart__card-photo', 'aria-hidden': 'true' }),
+      // A tap anywhere on the card does what its Add button does. The button stays the one Tab stop and does nothing when off.
+      return el('div', { class: 'cart__card', 'data-kind': k.kind, on: { click: function (e) {
+        var add = e.currentTarget.querySelector('.cart__card-add');
+        if (add && !add.disabled && !add.contains(e.target)) add.click();
+      } } }, [el('span', { class: 'cart__card-photo', 'aria-hidden': 'true' }),
         el('div', { class: 'cart__card-info' }, [
-          el('h3', { class: 'cart__card-name', text: k.name })].concat(CARD_NOTES[k.kind] ? [el('p', { class: 'cart__card-note', text: CARD_NOTES[k.kind] })] : [], [
+          el('h3', { class: 'cart__card-name', text: k.name })].concat(cardNote(k) ? [el('p', { class: 'cart__card-note', text: cardNote(k) })] : [], [
           el('p', { class: 'cart__card-meta' }, [
             el('span', { class: 'cart__card-from', text: 'From ' + money(cardFrom(k)) }),
             el('span', { class: 'cart__card-sub', text: minutesRange(cardMinutes(k)) })])])),

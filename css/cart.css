@@ -48,7 +48,7 @@ body.cart-has-bar .m-cta{display:none;} /* J Massage's phone Book and Call bar s
    two to a row up to 1023 px) put Add under the words at the right; from 1024 px the card is one row and Add is its own
    column. Add keeps one size on every card: it is aligned, never stretched. The card clips its own rounded corners. */
 .cart__card{display:grid;grid-template-columns:clamp(96px,34%,160px) minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:8px;min-width:0;
-  padding:12px 12px 12px 0;background:var(--surface);border:1px solid var(--c-line);border-radius:var(--r-box);overflow:hidden;}
+  padding:12px 12px 12px 0;background:var(--surface);border:1px solid var(--c-line);border-radius:var(--r-box);overflow:hidden;cursor:pointer;}
 /* The photo comes from --cart-photo, set per kind in each site's book.html. Under it a warm gradient from the site's
    own tokens, so a kind with no photo, or a photo that fails to load, shows that and never a broken image. */
 .cart__card-photo{grid-row:1 / -1;align-self:stretch;min-height:112px;margin:-12px 0;
