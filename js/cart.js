@@ -675,7 +675,8 @@
     else timesEl.appendChild(el('p', { class: 'cart__times-msg' + (timesErr ? ' cart__times-msg--error' : ''), role: 'status',
       text: times == null ? 'Finding times…' : timesErr || 'No times left on this day. Try another day.' }));
     if (key && !whenEl.contains(document.activeElement)) refocus(panelEl || whenEl, key);
-    if (reveal) { if (times) reveal = false; timesEl.scrollIntoView({ block: 'nearest' }); }
+    // The times sit above the calendar: bring the day's name and its times on screen together.
+    if (reveal) { if (times) reveal = false; timesDayEl.scrollIntoView({ block: 'nearest' }); timesEl.scrollIntoView({ block: 'nearest' }); }
   }
 
   // ---------- your details and the Pay button ----------
@@ -714,13 +715,13 @@
     timesEl = el('div', { class: 'cart__times', role: 'group', 'aria-label': 'Start times' });
     whenEl = el('section', { class: 'cart__when', 'aria-label': 'Pick a day and time' }, [
       el('h3', { class: 'cart__when-title', text: 'Pick a day and time' }),
+      timesDayEl,
+      timesEl,
+      el('p', { class: 'cart__same', text: 'Everyone in your order starts at the same time.' }),
       el('div', { class: 'cart__cal' }, [
         el('div', { class: 'cart__cal-head' }, [prevEl, calTitleEl, nextEl]),
         el('div', { class: 'cart__cal-week', 'aria-hidden': 'true' }, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (w) { return el('span', { text: w }); })),
-        daysEl]),
-      timesDayEl,
-      timesEl,
-      el('p', { class: 'cart__same', text: 'Everyone in your order starts at the same time.' })]);
+        daysEl])]);
     var typed = { input: function () { if (detailsIn()) track('cart_details', null, true); paintPay(); } };
     formEl = el('form', { class: 'cart__details', 'aria-label': 'Your details', on: { submit: function (e) { e.preventDefault(); pay(); } } }, [
       el('h3', { class: 'cart__details-title', text: 'Your details' }),

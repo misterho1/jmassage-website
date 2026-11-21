@@ -184,7 +184,7 @@ body.cart-has-bar .m-cta{display:none;} /* J Massage's phone Book and Call bar s
 /* pick a day and time */
 .cart__when{padding:32px var(--g) 0;}
 .cart__when-title,.cart__details-title{margin:0;font-family:var(--type-display);font-weight:400;font-size:20px;line-height:1.2;color:var(--ink);}
-.cart__cal{margin-top:12px;}
+.cart__cal{margin-top:24px;}
 .cart__cal-head{display:grid;grid-template-columns:var(--icon) 1fr var(--icon);align-items:center;}
 .cart__cal-title{margin:0;text-align:center;font-size:16px;font-weight:600;color:var(--ink);}
 .cart__cal-week,.cart__days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
@@ -193,7 +193,7 @@ body.cart-has-bar .m-cta{display:none;} /* J Massage's phone Book and Call bar s
 .cart__day{position:relative;width:100%;aspect-ratio:1;min-height:44px;padding:0;border-color:var(--c-line);border-radius:var(--r-ctl);font-size:15px;}
 .cart__day:disabled:not([aria-pressed="true"]){border-color:transparent;background:transparent;font-weight:400;}
 .cart__day[aria-current="date"]::after{content:'';position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;} /* today */
-.cart__times-day{margin:20px 0 0;font-size:14px;font-weight:600;color:var(--ink);}
+.cart__times-day{margin:12px 0 0;font-size:14px;font-weight:600;color:var(--ink);}
 .cart__times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;scroll-margin-bottom:12px;}
 .cart__time{min-height:var(--ctl);padding:0 4px;border-radius:var(--r-ctl);font-size:15px;}
 .cart__times-msg{grid-column:1/-1;margin:0;font-size:14px;line-height:1.4;color:var(--ink-muted);}
