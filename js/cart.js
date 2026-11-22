@@ -278,7 +278,8 @@
     // instant: the page's smooth scrolling must not animate the put-back (older browsers: plain scrollTo)
     try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); }
   }
-  function syncLock() { if ((sheetEl && sheetEl.parentNode) || screen === 'cart') lockPage(); else unlockPage(); }
+  // The page lock and the Back entries follow the open dialogs.
+  function syncLock() { if ((sheetEl && sheetEl.parentNode) || screen === 'cart') lockPage(); else unlockPage(); syncBack(); }
   function cardAddSel(kind) { return '.cart__card[data-kind="' + kind + '"] .cart__card-add'; }
   // After a dialog closes: the control that opened it, else the first service card, else the cart bar.
   function focusBack(sel) {
@@ -316,6 +317,63 @@
     if (!d.contains(a) || a === d) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); }
     else if (e.shiftKey && a === first) { e.preventDefault(); last.focus({ preventScroll: true }); }
     else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus({ preventScroll: true }); }
+  }
+
+  // ---------- Back: one history entry per open dialog ----------
+  // A phone's Back button (or a swipe back) closes the top dialog instead of leaving /book. Each open
+  // dialog (the cart page, the Add panel) has one history entry: pushed when it opens, taken off again
+  // when it closes any other way (Close, a tap outside, Escape, Add to cart, the last line removed), so
+  // one more Back still leaves the page. An entry changes neither the address nor its hash (the staff
+  // preview link uses the hash), and carries this page's own marker: an entry this page did not push
+  // never closes anything. During a payment (the card form open, or an order under way: when Close is
+  // off) Back closes nothing and the entry is put back, so the guest stays on the page.
+  // backAt: the depth of the current entry (0: the page's own entry, marked when the first dialog opens).
+  // backGoing: this page's own history.go() has not landed yet. backSoon: fixBack is queued.
+  // backScroll: the page entry's own scroll restoration while dialogs are above it. The browser would put
+  // back the scroll it saved for that entry (the top, saved while the page was locked) after unlockPage
+  // put the page where it was, so the entry is 'manual' until a Back lands on it with nothing open.
+  var BACK = uid(), backAt = 0, backGoing = false, backSoon = false, backScroll = '';
+  function layers() { return (screen === 'cart' ? 1 : 0) + (sheetEl && sheetEl.parentNode ? 1 : 0); }
+  function depthOf(s) { return s && s.cartBack === BACK && typeof s.cartLayer === 'number' ? s.cartLayer : -1; }
+  // Waits for the end of the current task, so Add to cart (the panel closes and the cart opens in one
+  // tap) keeps its one entry instead of taking it off and pushing another.
+  function syncBack() {
+    if (backSoon) return;
+    backSoon = true;
+    Promise.resolve().then(function () { backSoon = false; fixBack(); });
+  }
+  function fixBack() {
+    var want = layers();
+    if (backGoing || want === backAt) return;
+    try {
+      if (want < backAt) { backGoing = true; history.go(want - backAt); return; } // its popstate lands in onPop
+      if (!backAt) { // leaving the page's own entry: mark it as this page's, and keep the browser from scrolling it
+        if (depthOf(history.state) !== 0) history.replaceState(Object.assign({}, typeof history.state === 'object' ? history.state : null, { cartBack: BACK, cartLayer: 0 }), '');
+        if (history.scrollRestoration !== 'manual') { backScroll = history.scrollRestoration || 'auto'; history.scrollRestoration = 'manual'; }
+      }
+      for (; backAt < want; backAt++) history.pushState({ cartBack: BACK, cartLayer: backAt + 1 }, '');
+    } catch (e) { backGoing = false; } // no history to use (a sandboxed frame): the dialogs work as before, Back leaves
+  }
+  // Back (or Forward) reached another entry. On one of this page's entries the guest's Back closes the
+  // top dialog, as Escape does, unless a payment is under way. On any other entry nothing closes and
+  // that entry becomes the page's own. Either way fixBack then matches the entries to the open dialogs:
+  // during a payment that puts the entry back; after a Forward it steps back to where the dialogs are.
+  function onPop(e) {
+    var n = depthOf(e.state), own = backGoing;
+    backGoing = false;
+    backAt = Math.max(n, 0);
+    if (!own && n >= 0 && !paying && !busy) { // paying, busy: closeCart's own rule, the Close button is off
+      if (n < layers() && sheetEl && sheetEl.parentNode) closeSheet(true);
+      if (n < layers() && screen === 'cart') closeCart();
+    }
+    fixBack();
+    // On the page's own entry with nothing open, its scrolling goes back to the browser (after this Back,
+    // whose restore the browser runs once this handler is done).
+    if (!backAt && backScroll) setTimeout(function () {
+      if (backAt || !backScroll) return;
+      try { history.scrollRestoration = backScroll; } catch (e) {}
+      backScroll = '';
+    }, 0);
   }
 
   // Open the panel on a new line of a kind (a kind key) or on a cart line to edit (its index).
@@ -999,7 +1057,8 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
     window.removeEventListener('beforeunload', stayHere);
     if (fillEl) fillEl.style.transform = 'scaleX(1)';
-    location.href = url;
+    // The thank-you page takes the cart's own Back entry, so Back from it comes to /book once, not twice.
+    if (backAt > 0) location.replace(url); else location.href = url;
   }
   // The order ended without a booking we can confirm: clear the cart and its storage, keep the message
   // (it is also the cards' notice if the cart is closed), and leave Pay off for this page.
@@ -1309,6 +1368,7 @@
       };
       restore();
       document.addEventListener('keydown', onKey);
+      window.addEventListener('popstate', onPop);
       build();
       track('cart_open', null, true);
       var saved = savedOrder();
