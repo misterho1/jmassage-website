@@ -85,6 +85,12 @@
     return n;
   }
   function money(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ''); }
+  // A message as nodes, with the spa's phone number (data-phone) as a link that calls it: one tap on a phone.
+  function withPhone(text) {
+    var p = menu.phone, at = p ? text.indexOf(p) : -1;
+    if (at < 0) return [text];
+    return [text.slice(0, at), el('a', { class: 'cart__tel', href: 'tel:' + p.replace(/\D/g, ''), text: p }), text.slice(at + p.length)].filter(Boolean);
+  }
   // Free Deep Tissue promotion (Andrew 2026-11-07): the Worker charges nothing extra and sends what it used to
   // add (deepWas). The page strikes the old extra out and says Free. With no promotion this returns 0.
   function deepWas(k, m) { return k.deepWas && k.deepWas[m] > 0 && !(k.deepAdd && k.deepAdd[m]) ? k.deepWas[m] : 0; }
@@ -98,15 +104,33 @@
     var b = new Uint8Array(16); crypto.getRandomValues(b);
     return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
   }
+  // Time limits on the two requests a guest can only wait for. The menu answers in well under a second: past
+  // MENU_WAIT_MS the page's old calendar takes over. CHECKOUT_WAIT_MS is twice this page's own high estimate for
+  // the largest order (8 appointments, about 45 s) and later than its "Taking a little longer than usual" for any
+  // order; past it the order ends as unconfirmed and is never sent again. The Worker runs a checkout under
+  // waitUntil, so the work goes on for about 30 s more once this page calls the request off.
+  var MENU_WAIT_MS = 8000, CHECKOUT_WAIT_MS = 90000;
+  // opts.wait: a time limit in ms for the whole answer, body included. Past it the request is called off and the
+  // promise fails with `timedOut` set, so a late answer is never used. Without it, no limit (as before).
   function api(path, opts) {
     opts = opts || {};
     var headers = opts.headers || {};
     if (preview) headers['X-Cart-Preview'] = preview;
     if (opts.body) headers['Content-Type'] = 'application/json';
-    return fetch(API + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
+    var ctl = opts.wait && window.AbortController ? new AbortController() : null;
+    var call = fetch(API + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctl ? ctl.signal : undefined })
       .then(function (r) {
         return r.json().catch(function () { return { ok: false }; }).then(function (j) { j.status = r.status; return j; });
       });
+    if (!opts.wait) return call;
+    return new Promise(function (ok, fail) {
+      var timer = setTimeout(function () {
+        var e = new Error('timeout'); e.timedOut = true;
+        fail(e);
+        if (ctl) ctl.abort();
+      }, opts.wait);
+      call.then(function (j) { clearTimeout(timer); ok(j); }, function (e) { clearTimeout(timer); fail(e); });
+    });
   }
   function kindOf(k) { for (var i = 0; i < menu.kinds.length; i++) if (menu.kinds[i].kind === k) return menu.kinds[i]; return null; }
   function addonOf(id) { for (var i = 0; i < menu.addons.length; i++) if (menu.addons[i].id === id) return menu.addons[i]; return null; }
@@ -246,7 +270,7 @@
   // disables every card (and "massages" is how it is worded), the guest limit disables the kinds
   // that need more people than are left (and "people" is how it is worded).
   function limitEl(n, what) {
-    return el('p', { class: 'cart__limit', role: 'status', text: 'Up to ' + n + ' ' + what + ' per online order. Please call us' + (menu.phone ? ' at ' + menu.phone : '') + ' for larger groups.' });
+    return el('p', { class: 'cart__limit', role: 'status' }, withPhone('Up to ' + n + ' ' + what + ' per online order. Please call us' + (menu.phone ? ' at ' + menu.phone : '') + ' for larger groups.'));
   }
   function guestLimitEl() { return limitEl(menu.limits.guests, 'people'); }
   function limitEls() {
@@ -498,7 +522,7 @@
         out.push(el('span', { text: (o.picks ? (o.pickCount === 2 ? 'Any two' : 'All three') : 'Massage') + ' from ' + money(lowestPrice(o)) + '.' }));
         return out;
       }, [])));
-      if (treats.length && !treatKind()) treatBox.appendChild(el('p', { class: 'cart__hint cart__treat-note', role: 'status', text: 'Head spa or foot alone for two books by phone. Call us at ' + menu.phone + '.' }));
+      if (treats.length && !treatKind()) treatBox.appendChild(el('p', { class: 'cart__hint cart__treat-note', role: 'status' }, withPhone('Head spa or foot alone for two books by phone. Call us at ' + menu.phone + '.')));
       parts.push(treatBox);
     }
 
@@ -760,7 +784,8 @@
   // The line of news under the time step and over Pay (the robot check, the card form, checkout).
   function say(msg, kind) {
     if (!sayEl) return;
-    sayEl.textContent = msg || '';
+    sayEl.textContent = '';
+    if (msg) withPhone(msg).forEach(function (n) { sayEl.append(n); });
     sayEl.className = 'cart__say' + (kind ? ' cart__say--' + kind : '');
   }
   function checkoutEls() {
@@ -1022,7 +1047,8 @@
   // Where an answer leads. Paid, held, unclear or unconfirmed: the cart is cleared and Pay stays off,
   // because a kept cart would invite a second charge (staff may still approve a held one). Anything
   // else charged nothing, or was reversed: back to the cart as it was, with the Worker's message.
-  // Unconfirmed (the checks ran out) keeps the saved order id: a refresh within its 30 min checks it again.
+  // Unconfirmed (the checks ran out, or checkout passed its time limit) keeps the saved order id: a refresh within
+  // its 30 min checks it again.
   function settle(r) {
     var o = order;
     if (!o || o.done) return;
@@ -1108,13 +1134,19 @@
       body.turnstileToken = token;
       poll(o, 700);
       remember(o.id, true); // from here a refresh must allow for the POST arriving late
-      api('/api/cart/checkout', { method: 'POST', body: body }).then(function (r) {
+      api('/api/cart/checkout', { method: 'POST', body: body, wait: CHECKOUT_WAIT_MS }).then(function (r) {
         if (o !== order || o.done) return;
         // An answer the page cannot read, or a server error that is not one of checkout's own replies,
         // may come after the charge: the status checks find out what happened.
         if ((!r.ok && !r.message) || (r.status >= 500 && !r.stage)) { o.lost = true; return; }
         settle(r);
-      }, function () { if (o === order) o.lost = true; });
+      }, function (e) {
+        if (o !== order) return;
+        // No answer within CHECKOUT_WAIT_MS: the order may still finish on the Worker. It ends as unconfirmed
+        // (status checks stop, Pay stays off, the order id stays saved so a refresh checks it again). Never re-sent.
+        if (e && e.timedOut) settle({ unconfirmed: true });
+        else o.lost = true;
+      });
     }, function () { // the robot check did not finish, so the order was never sent
       if (o === order) settle({ stage: 'robot', message: 'The robot check did not finish, so nothing was charged. Tap Pay and book to try again.' });
     });
@@ -1129,7 +1161,7 @@
 
   // ---------- the cards and the cart bar ----------
   function peopleLabel(n) { return n + (n === 1 ? ' person' : ' people'); }
-  function noticeEl() { return el('p', { class: 'cart__notice', role: 'status', text: notice }); }
+  function noticeEl() { return el('p', { class: 'cart__notice', role: 'status' }, withPhone(notice)); }
   // The root keeps its children in this order: cards, cart bar, cart page, Add panel.
   function place(node) { root.insertBefore(node, sheetEl && sheetEl.parentNode === root ? sheetEl : null); }
   function cards() {
@@ -1350,7 +1382,7 @@
   }
   function startCart() {
     var css = styled();
-    api('/api/cart/menu?spa=' + SPA).then(function (r) { return css.then(function () { return r; }); }).then(function (r) {
+    api('/api/cart/menu?spa=' + SPA, { wait: MENU_WAIT_MS }).then(function (r) { return css.then(function () { return r; }); }).then(function (r) {
       if (!r.ok) { useCalendar(); return; }
       menu = r; menu.phone = root.getAttribute('data-phone') || '';
       // Test hook for the browser harness (on the element, never a global).

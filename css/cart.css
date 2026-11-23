@@ -69,6 +69,8 @@ body.cart-has-bar .m-cta{display:none;} /* J Massage's phone Book and Call bar s
   .cart .cart__card-add{grid-column:3;grid-row:1;align-self:center;}
 }
 .cart__notice,.cart__limit,.cart__treat-note{margin:12px 0 0;padding:12px;border-radius:var(--r-ctl);font-size:14px;line-height:1.4;color:var(--ink);background:var(--brand-orange-soft);}
+/* A phone number in a message is a tap-to-call link: underlined, in the message's own colour (so its contrast is the message's), never broken across lines. */
+.cart__tel{color:inherit;white-space:nowrap;}
 
 /* ---------- the cart bar (cart closed, something in it) ---------- */
 .cart__bar{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));z-index:900;width:calc(100% - 32px);max-width:420px;
