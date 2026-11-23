@@ -107,17 +107,18 @@
   // Time limits on the two requests a guest can only wait for. The menu answers in well under a second: past
   // MENU_WAIT_MS the page's old calendar takes over. CHECKOUT_WAIT_MS is twice this page's own high estimate for
   // the largest order (8 appointments, about 45 s) and later than its "Taking a little longer than usual" for any
-  // order; past it the order ends as unconfirmed and is never sent again. The Worker runs a checkout under
-  // waitUntil, so the work goes on for about 30 s more once this page calls the request off.
+  // order; past it the order ends as unconfirmed and is never sent again. The page only stops waiting: the
+  // checkout request stays open, so the Worker finishes its work (the charge and booking, or the reversal and refund).
   var MENU_WAIT_MS = 8000, CHECKOUT_WAIT_MS = 90000;
-  // opts.wait: a time limit in ms for the whole answer, body included. Past it the request is called off and the
-  // promise fails with `timedOut` set, so a late answer is never used. Without it, no limit (as before).
+  // opts.wait: a time limit in ms for the whole answer, body included. Past it the promise fails with `timedOut`
+  // set, so a late answer is never used. opts.abort: at the limit also call the request off (the menu only, never
+  // the checkout). Without wait, no limit (as before).
   function api(path, opts) {
     opts = opts || {};
     var headers = opts.headers || {};
     if (preview) headers['X-Cart-Preview'] = preview;
     if (opts.body) headers['Content-Type'] = 'application/json';
-    var ctl = opts.wait && window.AbortController ? new AbortController() : null;
+    var ctl = opts.wait && opts.abort && window.AbortController ? new AbortController() : null;
     var call = fetch(API + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctl ? ctl.signal : undefined })
       .then(function (r) {
         return r.json().catch(function () { return { ok: false }; }).then(function (j) { j.status = r.status; return j; });
@@ -1382,7 +1383,7 @@
   }
   function startCart() {
     var css = styled();
-    api('/api/cart/menu?spa=' + SPA, { wait: MENU_WAIT_MS }).then(function (r) { return css.then(function () { return r; }); }).then(function (r) {
+    api('/api/cart/menu?spa=' + SPA, { wait: MENU_WAIT_MS, abort: true }).then(function (r) { return css.then(function () { return r; }); }).then(function (r) {
       if (!r.ok) { useCalendar(); return; }
       menu = r; menu.phone = root.getAttribute('data-phone') || '';
       // Test hook for the browser harness (on the element, never a global).
