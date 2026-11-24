@@ -107,9 +107,11 @@
   // Time limits on the two requests a guest can only wait for. The menu answers in well under a second: past
   // MENU_WAIT_MS the page's old calendar takes over. CHECKOUT_WAIT_MS is twice this page's own high estimate for
   // the largest order (8 appointments, about 45 s) and later than its "Taking a little longer than usual" for any
-  // order; past it the order ends as unconfirmed and is never sent again. The page only stops waiting: the
-  // checkout request stays open, so the Worker finishes its work (the charge and booking, or the reversal and refund).
-  var MENU_WAIT_MS = 8000, CHECKOUT_WAIT_MS = 90000;
+  // order; past it the answer counts as lost: the checkout is never sent again, and the order's status, checked for
+  // about 20 s more, decides. LATE_WAIT_MS ends that wait as unconfirmed even if a status check hangs too. The page only
+  // stops waiting: the checkout request stays open, so the Worker finishes its work (the charge and booking, or the
+  // reversal and refund).
+  var MENU_WAIT_MS = 8000, CHECKOUT_WAIT_MS = 90000, LATE_WAIT_MS = 25000;
   // opts.wait: a time limit in ms for the whole answer, body included. Past it the promise fails with `timedOut`
   // set, so a late answer is never used. opts.abort: at the limit also call the request off (the menu only, never
   // the checkout). Without wait, no limit (as before).
@@ -1018,10 +1020,11 @@
     if (panelEl && !panelEl.contains(document.activeElement)) panelEl.focus({ preventScroll: true });
   }
 
-  // Status checks for the open order: every 700 ms while its checkout request is in flight, every
-  // 2.5 s once that answer is lost or says pending, 9 at most, then "do not pay again". While the
-  // request is in flight they only move the steps and its own answer decides: a status can be a
-  // passing state (during a reversal it reads pending until the refund lands, then reversed).
+  // Status checks for the open order: every 700 ms while the page waits for its checkout's answer, every
+  // 2.5 s once that answer is lost or says pending, 9 at most (about 20 s), then "do not pay again". An
+  // answer that has not come by CHECKOUT_WAIT_MS is lost. While the page waits for the answer the checks
+  // only move the steps and the answer decides: a status can be a passing state (during a reversal it
+  // reads pending until the refund lands, then reversed).
   // After a refresh (resumed), a 404 for an order whose POST never went out means nothing was charged.
   // One whose POST went out may still be on its way (the Worker saves it within about a second of
   // receiving it), so its 404s are checked again every 700 ms for about 10 s, still locked, before
@@ -1048,8 +1051,7 @@
   // Where an answer leads. Paid, held, unclear or unconfirmed: the cart is cleared and Pay stays off,
   // because a kept cart would invite a second charge (staff may still approve a held one). Anything
   // else charged nothing, or was reversed: back to the cart as it was, with the Worker's message.
-  // Unconfirmed (the checks ran out, or checkout passed its time limit) keeps the saved order id: a refresh within
-  // its 30 min checks it again.
+  // Unconfirmed (the status checks ran out) keeps the saved order id: a refresh within its 30 min checks it again.
   function settle(r) {
     var o = order;
     if (!o || o.done) return;
@@ -1143,10 +1145,11 @@
         settle(r);
       }, function (e) {
         if (o !== order) return;
-        // No answer within CHECKOUT_WAIT_MS: the order may still finish on the Worker. It ends as unconfirmed
-        // (status checks stop, Pay stays off, the order id stays saved so a refresh checks it again). Never re-sent.
-        if (e && e.timedOut) settle({ unconfirmed: true });
-        else o.lost = true;
+        // No answer, or none within CHECKOUT_WAIT_MS (the order may still finish on the Worker): the status checks
+        // decide, still locked, and the checkout is never re-sent. Past the limit they get LATE_WAIT_MS in all, in
+        // case a status check hangs as the checkout did.
+        o.lost = true;
+        if (e && e.timedOut) setTimeout(function () { if (o === order) settle({ unconfirmed: true }); }, LATE_WAIT_MS);
       });
     }, function () { // the robot check did not finish, so the order was never sent
       if (o === order) settle({ stage: 'robot', message: 'The robot check did not finish, so nothing was charged. Tap Pay and book to try again.' });
