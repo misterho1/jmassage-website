@@ -108,9 +108,9 @@
   // MENU_WAIT_MS the page's old calendar takes over. CHECKOUT_WAIT_MS is twice this page's own high estimate for
   // the largest order (8 appointments, about 45 s) and later than its "Taking a little longer than usual" for any
   // order; past it the answer counts as lost: the checkout is never sent again, and the order's status, checked for
-  // about 20 s more, decides. LATE_WAIT_MS ends that wait as unconfirmed even if a status check hangs too. The page only
-  // stops waiting: the checkout request stays open, so the Worker finishes its work (the charge and booking, or the
-  // reversal and refund).
+  // about 20 s more, decides. LATE_WAIT_MS ends that wait as unconfirmed even if a status check hangs too; a page that
+  // slept through it gets it again on waking (lateCap). The page only stops waiting: the checkout request stays open,
+  // so the Worker finishes its work (the charge and booking, or the reversal and refund).
   var MENU_WAIT_MS = 8000, CHECKOUT_WAIT_MS = 90000, LATE_WAIT_MS = 25000;
   // opts.wait: a time limit in ms for the whole answer, body included. Past it the promise fails with `timedOut`
   // set, so a late answer is never used. opts.abort: at the limit also call the request off (the menu only, never
@@ -1047,6 +1047,19 @@
     if (o.lost && ++o.tries > 8) return settle({ unconfirmed: true });
     poll(o, o.lost ? 2500 : 700);
   }
+  // Ends the wait past CHECKOUT_WAIT_MS as unconfirmed after LATE_WAIT_MS, in case a status check hangs as the checkout
+  // did. A timer more than 2 s late means the page was asleep (a locked phone, another app, the back-forward cache):
+  // timers stop there, the status checks' own too, and both run on waking, so a check has only just gone out and its
+  // answer may say paid. So the checks get the time again. Date.now() counts the time asleep; performance.now() can
+  // stop while a phone sleeps.
+  function lateCap(o) {
+    var at = Date.now();
+    setTimeout(function () {
+      if (o !== order) return;
+      if (Date.now() - at > LATE_WAIT_MS + 2000) return lateCap(o);
+      settle({ unconfirmed: true });
+    }, LATE_WAIT_MS);
+  }
 
   // Where an answer leads. Paid, held, unclear or unconfirmed: the cart is cleared and Pay stays off,
   // because a kept cart would invite a second charge (staff may still approve a held one). Anything
@@ -1146,10 +1159,9 @@
       }, function (e) {
         if (o !== order) return;
         // No answer, or none within CHECKOUT_WAIT_MS (the order may still finish on the Worker): the status checks
-        // decide, still locked, and the checkout is never re-sent. Past the limit they get LATE_WAIT_MS in all, in
-        // case a status check hangs as the checkout did.
+        // decide, still locked, and the checkout is never re-sent. Past the limit lateCap ends it if they hang too.
         o.lost = true;
-        if (e && e.timedOut) setTimeout(function () { if (o === order) settle({ unconfirmed: true }); }, LATE_WAIT_MS);
+        if (e && e.timedOut) lateCap(o);
       });
     }, function () { // the robot check did not finish, so the order was never sent
       if (o === order) settle({ stage: 'robot', message: 'The robot check did not finish, so nothing was charged. Tap Pay and book to try again.' });
