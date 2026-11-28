@@ -360,8 +360,9 @@
   // back the scroll it saved for that entry (the top, saved while the page was locked) after unlockPage
   // put the page where it was, so the entry is 'manual' until a Back lands on it with nothing open.
   // BACK is kept for the tab (sessionStorage): a reload keeps the tab's entries, so the ones pushed before it still
-  // count as this page's, and the depth starts at the entry the reload landed on (the first paint matches them).
-  var BACK = backId(), backAt = Math.max(depthOf(history.state), 0), backGoing = false, backSoon = false, backScroll = '';
+  // count as this page's. The depth is read from the current entry when Back starts being handled (startCart): a
+  // Back pressed while the cart loads has already moved it. The first paint then matches entries to open dialogs.
+  var BACK = backId(), backAt = 0, backGoing = false, backSoon = false, backScroll = '';
   function backId() {
     try { var b = sessionStorage.getItem('cart-back'); if (!b) sessionStorage.setItem('cart-back', b = uid()); return b; } catch (e) { return uid(); }
   }
@@ -1427,6 +1428,7 @@
       };
       restore();
       document.addEventListener('keydown', onKey);
+      backAt = Math.max(depthOf(history.state), 0); // after a reload: the entry the page is on now
       window.addEventListener('popstate', onPop);
       build();
       track('cart_open', null, true);
