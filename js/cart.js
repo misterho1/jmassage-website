@@ -359,9 +359,20 @@
   // backScroll: the page entry's own scroll restoration while dialogs are above it. The browser would put
   // back the scroll it saved for that entry (the top, saved while the page was locked) after unlockPage
   // put the page where it was, so the entry is 'manual' until a Back lands on it with nothing open.
-  var BACK = uid(), backAt = 0, backGoing = false, backSoon = false, backScroll = '';
+  // BACK is kept for the tab (sessionStorage): a reload keeps the tab's entries, so the ones pushed before it still
+  // count as this page's, and the depth starts at the entry the reload landed on (the first paint matches them).
+  var BACK = backId(), backAt = Math.max(depthOf(history.state), 0), backGoing = false, backSoon = false, backScroll = '';
+  function backId() {
+    try { var b = sessionStorage.getItem('cart-back'); if (!b) sessionStorage.setItem('cart-back', b = uid()); return b; } catch (e) { return uid(); }
+  }
   function layers() { return (screen === 'cart' ? 1 : 0) + (sheetEl && sheetEl.parentNode ? 1 : 0); }
   function depthOf(s) { return s && s.cartBack === BACK && typeof s.cartLayer === 'number' ? s.cartLayer : -1; }
+  // Authorize.Net's card form is on screen: its own container is marked open and visible. Pay's busy lasts only 4 s
+  // (the form has no closed event), so Back and Close go by this after that. Either mark missing reads as closed.
+  function cardFormOpen() {
+    var c = document.getElementById('AcceptUIContainer');
+    return !!c && /(^|\s)show(\s|$)/.test(c.className) && getComputedStyle(c).visibility === 'visible';
+  }
   // Waits for the end of the current task, so Add to cart (the panel closes and the cart opens in one
   // tap) keeps its one entry instead of taking it off and pushing another.
   function syncBack() {
@@ -389,7 +400,7 @@
     var n = depthOf(e.state), own = backGoing;
     backGoing = false;
     backAt = Math.max(n, 0);
-    if (!own && n >= 0 && !paying && !busy) { // paying, busy: closeCart's own rule, the Close button is off
+    if (!own && n >= 0 && !paying && !busy && !cardFormOpen()) { // closeCart's own rule: Close is off, or the card form is over it
       if (n < layers() && sheetEl && sheetEl.parentNode) closeSheet(true);
       if (n < layers() && screen === 'cart') closeCart();
     }
@@ -1337,7 +1348,7 @@
   }
   // toCards: Add another massage, which goes on to the service cards; otherwise focus goes back to the opener.
   function closeCart(toCards) {
-    if (paying || busy) return; // the card form is open, or a payment is under way: the cart stays
+    if (paying || busy || cardFormOpen()) return; // the card form is open, or a payment is under way: the cart stays
     screen = 'cards';
     paint();
     focusBack(toCards === true ? '' : cartFrom);
