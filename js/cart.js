@@ -1050,8 +1050,8 @@
   // Ends the wait past CHECKOUT_WAIT_MS as unconfirmed after LATE_WAIT_MS, in case a status check hangs as the checkout
   // did. A timer more than 2 s late means the page was asleep (a locked phone, another app, the back-forward cache):
   // timers stop there, the status checks' own too, and both run on waking, so a check has only just gone out and its
-  // answer may say paid. So the checks get the time again. Date.now() counts the time asleep; performance.now() can
-  // stop while a phone sleeps.
+  // answer may say paid. So LATE_WAIT_MS starts over; the count of checks does not. Date.now() counts the time asleep;
+  // performance.now() can stop while a phone sleeps.
   function lateCap(o) {
     var at = Date.now();
     setTimeout(function () {
