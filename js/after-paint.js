@@ -29,6 +29,24 @@
 (function () {
   'use strict';
 
+  // The ad click a visit lands with (gclid / gbraid / wbraid, utm_source / utm_medium / utm_campaign),
+  // kept for the booking cart: cart.js reads localStorage "spa-click" and sends it with the order
+  // (2026-12-13). A landing with any of them replaces the record, so the last ad click wins, as in
+  // Google Ads; a visit without them leaves it alone. Runs before the gate and never throws.
+  try {
+    var CLICK_KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign'];
+    var params = new URLSearchParams(location.search), click = { v: 1 }, found = false;
+    for (var k = 0; k < CLICK_KEYS.length; k++) {
+      var val = (params.get(CLICK_KEYS[k]) || '').trim().slice(0, 200);
+      if (val) { click[CLICK_KEYS[k]] = val; found = true; }
+    }
+    if (found) {
+      click.landing = location.pathname;
+      click.at = Date.now();
+      localStorage.setItem('spa-click', JSON.stringify(click));
+    }
+  } catch (e) { /* storage blocked or full: the cart falls back to Google's own click cookie */ }
+
   var GTAG_SRC = 'https://www.googletagmanager.com/gtag/js?id=G-W8JB6XPYH9';
   var FALLBACK_MS = 3000;
   var TAG_WAIT_MS = 5000;
