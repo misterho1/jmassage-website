@@ -31,14 +31,20 @@
 
   // The ad click a visit lands with (gclid / gbraid / wbraid, utm_source / utm_medium / utm_campaign),
   // kept for the booking cart: cart.js reads localStorage "spa-click" and sends it with the order
-  // (2026-12-13). A landing with any of them replaces the record, so the last ad click wins, as in
-  // Google Ads; a visit without them leaves it alone. Runs before the gate and never throws.
+  // (2026-12-13). An ad click (gclid / gbraid / wbraid) replaces the record, so the last ad click wins, as
+  // in Google Ads. A utm-only landing (a Maps listing, an email) replaces it only when it holds no ad
+  // click from the last 90 days; a visit without any of them leaves it alone. Runs before the gate, never throws.
   try {
     var CLICK_KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign'];
     var params = new URLSearchParams(location.search), click = { v: 1 }, found = false;
     for (var k = 0; k < CLICK_KEYS.length; k++) {
       var val = (params.get(CLICK_KEYS[k]) || '').trim().slice(0, 200);
       if (val) { click[CLICK_KEYS[k]] = val; found = true; }
+    }
+    if (found && !(click.gclid || click.gbraid || click.wbraid)) {
+      var held = null;
+      try { held = JSON.parse(localStorage.getItem('spa-click')); } catch (e) {}
+      if (held && (held.gclid || held.gbraid || held.wbraid) && Date.now() - held.at < 90 * 864e5) found = false;
     }
     if (found) {
       click.landing = location.pathname;
