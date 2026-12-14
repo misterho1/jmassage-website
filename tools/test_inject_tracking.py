@@ -73,7 +73,7 @@ RETIRED_HEAD = "".join([
     '  </script>\n',
 ])
 # /book and /pricing: js/after-paint.js loads gtag.js after first paint.
-LAZY_LOADER = '  <script src="/js/after-paint.js?v=1" defer data-gtag="interaction"></script>\n'
+LAZY_LOADER = '  <script src="/js/after-paint.js?v=2" defer data-gtag="interaction"></script>\n'
 # The same pages as they ship: the lazy loader plus the inline stub with both configs.
 BOOK_HEAD = LAZY_LOADER + FULL_HEAD.split("\n", 1)[1]
 

@@ -29,6 +29,32 @@
 (function () {
   'use strict';
 
+  // The ad click a visit lands with (gclid / gbraid / wbraid, utm_source / utm_medium / utm_campaign),
+  // kept for the booking cart: cart.js reads localStorage "spa-click" and sends it with the order
+  // (2026-12-13). An ad click (gclid / gbraid / wbraid) replaces the record, so the last ad click wins, as
+  // in Google Ads. A utm-only landing (a Maps listing, an email) replaces it only when it holds no ad
+  // click from the last 90 days; a visit without any of them leaves it alone. Runs before the gate, never throws.
+  try {
+    var CLICK_KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign'];
+    var params = new URLSearchParams(location.search), click = { v: 1 }, found = false;
+    for (var k = 0; k < CLICK_KEYS.length; k++) {
+      var val = (params.get(CLICK_KEYS[k]) || '').trim();
+      if (k >= 3) val = val.slice(0, 200);                          // utm values: capped
+      else if (!/^[A-Za-z0-9._~-]{1,256}$/.test(val)) val = '';    // click ids: whole or not at all
+      if (val) { click[CLICK_KEYS[k]] = val; found = true; }
+    }
+    if (found && !(click.gclid || click.gbraid || click.wbraid)) {
+      var held = null;
+      try { held = JSON.parse(localStorage.getItem('spa-click')); } catch (e) {}
+      if (held && (held.gclid || held.gbraid || held.wbraid) && Date.now() - held.at < 90 * 864e5) found = false;
+    }
+    if (found) {
+      click.landing = location.pathname;
+      click.at = Date.now();
+      localStorage.setItem('spa-click', JSON.stringify(click));
+    }
+  } catch (e) { /* storage blocked or full: the cart falls back to Google's own click cookie */ }
+
   var GTAG_SRC = 'https://www.googletagmanager.com/gtag/js?id=G-W8JB6XPYH9';
   var FALLBACK_MS = 3000;
   var TAG_WAIT_MS = 5000;
