@@ -38,7 +38,9 @@
     var CLICK_KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign'];
     var params = new URLSearchParams(location.search), click = { v: 1 }, found = false;
     for (var k = 0; k < CLICK_KEYS.length; k++) {
-      var val = (params.get(CLICK_KEYS[k]) || '').trim().slice(0, 200);
+      var val = (params.get(CLICK_KEYS[k]) || '').trim();
+      if (k >= 3) val = val.slice(0, 200);                          // utm values: capped
+      else if (!/^[A-Za-z0-9._~-]{1,256}$/.test(val)) val = '';    // click ids: whole or not at all
       if (val) { click[CLICK_KEYS[k]] = val; found = true; }
     }
     if (found && !(click.gclid || click.gbraid || click.wbraid)) {

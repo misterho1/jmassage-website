@@ -1140,22 +1140,26 @@
 
   // The ad click the guest landed with, sent with the order (2026-12-13). after-paint.js keeps the
   // landing's gclid / gbraid / wbraid and utm_* in localStorage "spa-click"; past 90 days (Google's
-  // click window) it no longer counts. With no click id there, Google's own _gcl_aw cookie
-  // (GCL.<seconds>.<gclid>) stands in. Known fields only; never throws; undefined when there is nothing.
-  var CLICK_MAX_MS = 90 * 864e5;
+  // click window) it no longer counts. With no valid click id there, Google's own _gcl_aw cookie
+  // (GCL.<seconds>.<gclid>) stands in, with its own time and nothing else. A click id is sent whole or
+  // not at all. Known fields only; never throws; undefined when there is nothing.
+  var CLICK_MAX_MS = 90 * 864e5, CLICK_ID = /^[A-Za-z0-9._~-]{1,256}$/;
   function clickAttribution() {
     try {
       var out = {}, rec = null, now = Date.now();
       try { rec = JSON.parse(localStorage.getItem('spa-click')); } catch (e) {}
       if (rec && typeof rec === 'object' && typeof rec.at === 'number' && now - rec.at < CLICK_MAX_MS) {
-        ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'landing'].forEach(function (k) {
+        ['gclid', 'gbraid', 'wbraid'].forEach(function (k) {
+          if (typeof rec[k] === 'string' && CLICK_ID.test(rec[k])) out[k] = rec[k];
+        });
+        ['utm_source', 'utm_medium', 'utm_campaign', 'landing'].forEach(function (k) {
           if (typeof rec[k] === 'string' && rec[k]) out[k] = rec[k].slice(0, 200);
         });
         out.at = rec.at;
       }
       if (!out.gclid && !out.gbraid && !out.wbraid) {
-        var m = /(?:^|;\s*)_gcl_aw=GCL\.(\d+)\.([A-Za-z0-9._~-]+)/.exec(document.cookie);
-        if (m && now - m[1] * 1000 < CLICK_MAX_MS) { out.gclid = m[2]; out.src = 'gcl_aw'; if (!out.at) out.at = m[1] * 1000; }
+        var m = /(?:^|;\s*)_gcl_aw=GCL\.(\d+)\.([A-Za-z0-9._~-]{1,256})(?:;|$)/.exec(document.cookie);
+        if (m && now - m[1] * 1000 < CLICK_MAX_MS) return { gclid: m[2], src: 'gcl_aw', at: m[1] * 1000 };
       }
       return out.gclid || out.gbraid || out.wbraid || out.utm_source || out.utm_medium || out.utm_campaign ? out : undefined;
     } catch (e) { return undefined; }
