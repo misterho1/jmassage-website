@@ -345,6 +345,60 @@
       })();
     </script>
 
+    <!-- Holiday hours pop-up (2026 season, Andrew 2026-12-21). Opens after first paint, once per tab session,
+         and stops showing by itself after Dec 25 (Salt Lake time); days already past drop out of the table.
+         Next season: edit the rows and HOLIDAY_END, or delete this block once the dates are over. -->
+    <style>
+      .holiday-dialog{width:min(92vw,440px);padding:0;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);box-shadow:0 28px 70px -24px rgba(20,12,4,.45);}
+      .holiday-dialog::backdrop{background:rgba(20,12,4,.45);}
+      .holiday-dialog__body{padding:1.6rem 1.5rem 1.4rem;text-align:center;}
+      .holiday-dialog__eyebrow{margin:0 0 .3rem;font-family:var(--type-ui);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-orange);}
+      .holiday-dialog h2{margin:0 0 .4rem;font-family:var(--type-display);font-size:1.6rem;line-height:1.15;}
+      .holiday-dialog__lead{margin:0 0 1rem;font-size:.9rem;color:var(--ink-muted);}
+      .holiday-dialog table{width:100%;border-collapse:collapse;font-family:var(--type-ui);font-size:.88rem;text-align:left;}
+      .holiday-dialog th,.holiday-dialog td{padding:.55rem .4rem;border-bottom:1px solid var(--line);vertical-align:top;}
+      .holiday-dialog thead th{font-size:.74rem;font-weight:600;letter-spacing:.04em;color:var(--ink-muted);}
+      .holiday-dialog tbody th{font-weight:600;white-space:nowrap;}
+      .holiday-dialog__note a{white-space:nowrap;}
+      .holiday-dialog__note{margin:.9rem 0 1.1rem;font-family:var(--type-ui);font-size:.8rem;color:var(--ink-muted);}
+      .holiday-dialog__close{position:absolute;top:.5rem;right:.6rem;width:2.25rem;height:2.25rem;border:0;background:none;font-size:1.5rem;line-height:1;color:var(--ink-muted);cursor:pointer;}
+    </style>
+    <dialog class="holiday-dialog" id="holiday-hours" aria-labelledby="holiday-hours-title">
+      <div class="holiday-dialog__body">
+        <button type="button" class="holiday-dialog__close" data-close aria-label="Close holiday hours">×</button>
+        <p class="holiday-dialog__eyebrow">Holiday hours</p>
+        <h2 id="holiday-hours-title">Our holiday hours</h2>
+        <p class="holiday-dialog__lead">Shorter hours on these days at both spas.</p>
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">J Massage SLC</th><th scope="col">Elite Spa Utah</th></tr></thead>
+          <tbody>
+            <tr data-date="2026-12-21"><th scope="row">Mon, Dec 21</th><td>10am–8pm</td><td>10am–8pm</td></tr>
+            <tr data-date="2026-12-24"><th scope="row">Thu, Dec 24</th><td>10am–9pm</td><td>10am–9pm</td></tr>
+            <tr data-date="2026-12-25"><th scope="row">Fri, Dec 25</th><td>11am–9pm</td><td>10am–9pm</td></tr>
+          </tbody>
+        </table>
+        <p class="holiday-dialog__note">All other days: J Massage SLC is open 10am to 10pm. Questions? Call J Massage at <a href="tel:+18012881118">(801)&nbsp;288-1118</a> or Elite Spa Utah at <a href="tel:+18018398880">(801)&nbsp;839-8880</a>.</p>
+        <button type="button" class="btn btn--primary" data-close autofocus>Got it, book now</button>
+      </div>
+    </dialog>
+    <script>
+      (function(){
+        var HOLIDAY_END='2026-12-25';
+        var d=document.getElementById('holiday-hours');
+        if(!d||typeof d.showModal!=='function') return;
+        var today;
+        try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Denver',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(e){return;}
+        if(today>HOLIDAY_END) return;
+        try{if(sessionStorage.getItem('jm_holiday_seen')) return;}catch(e){}
+        d.querySelectorAll('tr[data-date]').forEach(function(r){if(r.getAttribute('data-date')<today){r.remove();}});
+        function close(){d.close();}
+        d.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',close);});
+        d.addEventListener('click',function(e){if(e.target===d){close();}});
+        d.addEventListener('close',function(){try{sessionStorage.setItem('jm_holiday_seen','1');}catch(e){}});
+        (window.__afterPaint=window.__afterPaint||[]).push(function(){setTimeout(function(){if(!d.open){d.showModal();}},800);});
+      })();
+    </script>
+
   </main>
 
   <footer class="site-footer">
