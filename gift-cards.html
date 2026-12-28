@@ -90,7 +90,7 @@
         "name": "What services can a gift card be used for?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Gift cards are valid for every service we offer: Swedish massage, deep tissue, sports massage, Ashiatsu, shiatsu, couples massage, and 4-hand massage. They're also valid for add-ons: hot stones, cupping or doTERRA essential oils (+$20 each), infrared sauna or CBD (+$30 each)."
+          "text": "Gift cards are valid for every service we offer: Swedish massage, deep tissue, sports massage, Ashiatsu, shiatsu, couples massage, and 4-hand massage. They're also valid for every add-on, such as hot stones, cupping, doTERRA essential oils or infrared sauna."
         }
       },
       {
@@ -98,7 +98,7 @@
         "name": "Can I purchase a gift card for any amount?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Choose a preset amount ($85, $125, $165, or $245) or enter your own amount up to $2,000. For corporate bulk orders, call us at (801) 288-1118."
+          "text": "Yes. Choose $85, $125, $165 or $245, or enter your own amount up to $2,000. For corporate bulk orders, call us at (801) 288-1118."
         }
       },
       {
@@ -125,10 +125,32 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://jmassageslc.com/"}, {"@type": "ListItem", "position": 2, "name": "Gift Cards", "item": "https://jmassageslc.com/gift-cards"}]}
   </script>
+  <!-- Valentine's 2027: season parts (.vday) show Jan 24 to Feb 14, Salt Lake time. ?vday=1 shows them early. -->
+  <style>
+    .vday { display: none; }
+    .vday-on .vday { display: block; }
+    .vday-strip { background: var(--ink-deep); color: var(--cream-on-dark); font-family: var(--type-ui); font-size: var(--type-6); line-height: 1.35; }
+    .vday-strip .container { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+    .vday-strip p { margin: 0; max-width: none; padding-block: var(--space-1); text-wrap: balance; }
+    .vday-strip a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: 3px; }
+    @media (max-width: 359px) { .vday-strip { font-size: 0.8125rem; } .vday-strip .container { gap: var(--space-1); } }
+    /* The open phone menu is capped at the space under the header: leave room for the strip too. */
+    @media (max-width: 1279px) { .vday-on .site-nav__list { max-height: calc(100dvh - 100% - 80px); } }
+  </style>
+  <script>
+    if ((Date.now() >= Date.parse('2027-01-24T00:00:00-07:00') && Date.now() < Date.parse('2027-02-15T00:00:00-07:00')) || /[?&]vday=1\b/.test(location.search)) document.documentElement.classList.add('vday-on');
+  </script>
 </head>
 <body>
 
   <a href="#main" class="skip-link">Skip to content</a>
+
+  <div class="vday vday-strip" role="region" aria-label="Valentine's Day">
+    <div class="container">
+      <p>Valentine's Day is Sunday, Feb 14. Gift cards arrive by email in minutes.</p>
+      <a href="https://microsite.talech.com/gift-card/JMASSAGE-SALT-LAKE-CITY-UT/lRzV8wqp7la9E3Q7" target="_blank" rel="noopener">Buy a gift card</a>
+    </div>
+  </div>
 
   <header class="site-header">
     <div class="container site-header__inner">
@@ -169,7 +191,7 @@
         <div>
           <h2 data-reveal>A massage gift card, in any amount.</h2>
           <p class="lead" data-reveal>You will confirm your amount on the secure checkout page. Email delivery in minutes. No expiration. Redeemable for any service or add-on at J Massage SLC, Salt Lake City, UT.</p>
-          <div class="service-grid" data-gift-tiles style="margin-top: var(--space-3);" data-reveal-stagger>
+          <div class="service-grid" data-gift-tiles style="margin-top: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr));" data-reveal-stagger>
             <a class="service-card text-center" href="https://microsite.talech.com/gift-card/JMASSAGE-SALT-LAKE-CITY-UT/lRzV8wqp7la9E3Q7" target="_blank" rel="noopener" style="padding: var(--space-3) var(--space-2);"><span style="font-size: var(--type-3); font-family: var(--type-display); color: var(--ink); display: block; margin: 0;">$85</span></a>
             <a class="service-card text-center" href="https://microsite.talech.com/gift-card/JMASSAGE-SALT-LAKE-CITY-UT/lRzV8wqp7la9E3Q7" target="_blank" rel="noopener" style="padding: var(--space-3) var(--space-2);"><span style="font-size: var(--type-3); font-family: var(--type-display); color: var(--ink); display: block; margin: 0;">$125</span></a>
             <a class="service-card text-center" href="https://microsite.talech.com/gift-card/JMASSAGE-SALT-LAKE-CITY-UT/lRzV8wqp7la9E3Q7" target="_blank" rel="noopener" style="padding: var(--space-3) var(--space-2);"><span style="font-size: var(--type-3); font-family: var(--type-display); color: var(--ink); display: block; margin: 0;">$165</span></a>
@@ -208,6 +230,7 @@
       <h2 data-reveal>Every occasion. Every person.</h2>
       <p class="lead" data-reveal>When you don't know what to give, give something they'll genuinely use, and genuinely thank you for.</p>
       <ul class="info-list" style="max-width: 46rem; margin-top: var(--space-3);" data-reveal>
+        <li><span class="info-list__label">Valentine's Day</span><p style="margin: 0">Send it by email, even on the day. It arrives in minutes, and you pick the time together.</p></li>
         <li><span class="info-list__label">Anniversaries</span><p style="margin: 0">Give the couple's massage they've been talking about, or let them each choose their own treatment. Either way, unforgettable.</p></li>
         <li><span class="info-list__label">Birthdays</span><p style="margin: 0">Skip the candle they won't burn and the book they won't read. Give a <a href="/services/deep-tissue">60-minute deep tissue</a>, a birthday gift that actually delivers.</p></li>
         <li><span class="info-list__label">Mother's &amp; Father's Day</span><p style="margin: 0">They gave you everything. Give them 90 minutes of nothing, total restoration at Salt Lake City's experienced massage studio.</p></li>
@@ -224,8 +247,8 @@
         <div class="faq" data-reveal>
           <details class="faq__item"><summary>How do J Massage SLC gift cards work?</summary><div class="faq__answer"><p>Purchase any amount online and your recipient receives an email with their gift card code immediately. They use that code when booking any service at J Massage SLC, either online at jmassageslc.com or by calling us at (801) 288-1118.</p></div></details>
           <details class="faq__item"><summary>Do gift cards expire?</summary><div class="faq__answer"><p>Never. J Massage SLC gift cards have no expiration date. Your recipient can book their session six months from now or six years from now, whenever the moment is right.</p></div></details>
-          <details class="faq__item"><summary>What services can a gift card be used for?</summary><div class="faq__answer"><p>Gift cards are valid for every service we offer: Swedish massage, deep tissue, sports massage, Ashiatsu, <a href="/services/shiatsu">shiatsu</a>, couples massage, and 4-hand massage. They're also valid for add-ons: hot stones, cupping or doTERRA essential oils (+$20 each), infrared sauna or CBD (+$30 each).</p></div></details>
-          <details class="faq__item"><summary>Can I purchase a gift card for any amount?</summary><div class="faq__answer"><p>Yes. Choose a preset amount ($85, $125, $165, or $245) or enter your own amount up to $2,000. For corporate bulk orders, call us at (801) 288-1118.</p></div></details>
+          <details class="faq__item"><summary>What services can a gift card be used for?</summary><div class="faq__answer"><p>Gift cards are valid for every service we offer: Swedish massage, deep tissue, sports massage, Ashiatsu, <a href="/services/shiatsu">shiatsu</a>, couples massage, and 4-hand massage. They're also valid for every add-on, such as hot stones, cupping, doTERRA essential oils or infrared sauna.</p></div></details>
+          <details class="faq__item"><summary>Can I purchase a gift card for any amount?</summary><div class="faq__answer"><p>Yes. Choose $85, $125, $165 or $245, or enter your own amount up to $2,000. For corporate bulk orders, call us at (801) 288-1118.</p></div></details>
           <details class="faq__item"><summary>How quickly is a gift card delivered?</summary><div class="faq__answer"><p>Delivery is essentially instant. Most recipients receive their gift card email within 2–5 minutes of purchase. It's the perfect last-minute gift when you've run out of time but not thoughtfulness.</p></div></details>
           <details class="faq__item"><summary>Is my payment secure?</summary><div class="faq__answer"><p>All payments are processed securely.</p></div></details>
         </div>

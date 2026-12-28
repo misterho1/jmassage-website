@@ -161,10 +161,32 @@
   <link rel="stylesheet" href="/css/site.css?v=5">
   <!-- Phones: the hero keeps the price and Private Suite pills so "Reserve Your Suite" sits above the sticky Book/Call bar. -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <!-- Valentine's 2027: season parts (.vday) show Jan 24 to Feb 14, Salt Lake time. ?vday=1 shows them early. -->
+  <style>
+    .vday { display: none; }
+    .vday-on .vday { display: block; }
+    .vday-strip { background: var(--ink-deep); color: var(--cream-on-dark); font-family: var(--type-ui); font-size: var(--type-6); line-height: 1.35; }
+    .vday-strip .container { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+    .vday-strip p { margin: 0; max-width: none; padding-block: var(--space-1); text-wrap: balance; }
+    .vday-strip a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: 3px; }
+    @media (max-width: 359px) { .vday-strip { font-size: 0.8125rem; } .vday-strip .container { gap: var(--space-1); } }
+    /* The open phone menu is capped at the space under the header: leave room for the strip too. */
+    @media (max-width: 1279px) { .vday-on .site-nav__list { max-height: calc(100dvh - 100% - 80px); } }
+  </style>
+  <script>
+    if ((Date.now() >= Date.parse('2027-01-24T00:00:00-07:00') && Date.now() < Date.parse('2027-02-15T00:00:00-07:00')) || /[?&]vday=1\b/.test(location.search)) document.documentElement.classList.add('vday-on');
+  </script>
 </head>
 <body>
 
   <a href="#main" class="skip-link">Skip to content</a>
+
+  <div class="vday vday-strip" role="region" aria-label="Valentine's Day">
+    <div class="container">
+      <p>Valentine's Day is Sunday, Feb 14. Couples massage from $205 for two.</p>
+      <a href="/book?service=couples">Book a time</a>
+    </div>
+  </div>
 
   <!-- ----------------------------------------------- HEADER -->
   <header class="site-header">
